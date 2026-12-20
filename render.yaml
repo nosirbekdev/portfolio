@@ -1,0 +1,69 @@
+# Render Blueprint for the API (apps/api) and its Postgres database.
+# The web app is deployed separately on Vercel. Secrets marked `sync: false`
+# are entered in the Render dashboard when the Blueprint is first applied.
+services:
+  - type: web
+    name: portfolio-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    rootDir: .
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    # Readiness includes the database; the Dockerfile HEALTHCHECK uses /health/live.
+    healthCheckPath: /api/v1/health/ready
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - apps/api/**
+        - package.json
+        - yarn.lock
+        - .dockerignore
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: portfolio-db
+          property: connectionString
+      # Comma-separated: every domain that serves the site, including extra *.vercel.app aliases.
+      - key: CORS_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # 32+ characters; must equal PROXY_SECRET on Vercel.
+      - key: PROXY_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_TTL_SECONDS
+        value: "900"
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "30"
+      # First deploy: the API creates this admin at startup if no user has the email.
+      # An existing user's password is never changed, so ADMIN_PASSWORD (12+ characters)
+      # can be deleted once the admin can sign in.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Set both or neither.
+      - key: TG_BOT_API
+        sync: false
+      - key: TG_CHAT_ID
+        sync: false
+      # https://<site>/api/revalidate. Set together with WEB_REVALIDATE_SECRET or not at all.
+      - key: WEB_REVALIDATE_URL
+        sync: false
+      # 32+ characters; must equal REVALIDATE_SECRET on Vercel.
+      - key: WEB_REVALIDATE_SECRET
+        sync: false
+
+databases:
+  - name: portfolio-db
+    region: frankfurt
+    plan: free
+    postgresMajorVersion: "16"
+    databaseName: portfolio
+    user: portfolio
+    ipAllowList: []

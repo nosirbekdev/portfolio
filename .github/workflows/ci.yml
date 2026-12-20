@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (typecheck, lint, unit, e2e)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: portfolio
+          POSTGRES_DB: portfolio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portfolio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # test/global-setup.ts switches this to an isolated "e2e" schema and sets the
+      # remaining required variables (CORS_ORIGIN, JWT_SECRET, ...) with test values.
+      DATABASE_URL: postgresql://portfolio:portfolio@localhost:5432/portfolio?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn workspace api prisma:generate
+      - run: yarn workspace api typecheck
+      - run: yarn workspace api lint
+      - run: yarn workspace api test
+      - run: yarn workspace api test:e2e
+      - run: yarn workspace api build
+
+  web:
+    name: Web (lint, build, typecheck)
+    runs-on: ubuntu-latest
+    env:
+      # The build tolerates an unreachable API (pages fall back and revalidate later).
+      API_URL: http://127.0.0.1:9/api/v1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:9/api/v1
+      REVALIDATE_SECRET: ci-dummy-revalidate-secret
+      PROXY_SECRET: ci-dummy-proxy-secret
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn workspace web lint
+      - run: yarn workspace web build
+      # After the build, which writes next-env.d.ts (gitignored).
+      - run: yarn workspace web typecheck
+
+  api-image:
+    name: API Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t portfolio-api:ci .

@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	:root {
+		/* Adras palette: silk ground, indigo ink, pomegranate and saffron dyes */
+		--background: 48 33% 97%;
+		--foreground: 230 52% 16%;
+		--card: 48 33% 97%;
+		--card-foreground: 230 52% 16%;
+		--popover: 48 33% 97%;
+		--popover-foreground: 230 52% 16%;
+		--primary: 229 60% 26%;
+		--primary-foreground: 48 33% 97%;
+		--secondary: 45 27% 91%;
+		--secondary-foreground: 230 52% 16%;
+		--muted: 45 27% 91%;
+		--muted-foreground: 230 16% 42%;
+		--accent: 45 27% 91%;
+		--accent-foreground: 230 52% 16%;
+		--destructive: 349 70% 41%;
+		--destructive-foreground: 48 33% 97%;
+		--border: 43 21% 83%;
+		--input: 43 21% 83%;
+		--ring: 229 60% 26%;
+		--radius: 0.25rem;
+
+		--anor: 349 70% 41%;
+
+		--thread-ground: #1b2a6b;
+		--thread-silk: #faf9f5;
+		--thread-anor: #b3203a;
+		--thread-saffron: #e9a823;
+		--thread-emerald: #1f7a5c;
+	}
+
+	.dark {
+		--background: 229 57% 14%;
+		--foreground: 44 35% 92%;
+
+		--card: 229 57% 14%;
+		--card-foreground: 44 35% 92%;
+
+		--popover: 229 57% 14%;
+		--popover-foreground: 44 35% 92%;
+
+		--primary: 40 82% 53%;
+		--primary-foreground: 229 57% 14%;
+
+		--secondary: 230 48% 21%;
+		--secondary-foreground: 44 35% 92%;
+
+		--muted: 230 48% 21%;
+		--muted-foreground: 231 25% 73%;
+
+		--accent: 230 48% 21%;
+		--accent-foreground: 44 35% 92%;
+
+		--destructive: 351 65% 56%;
+		--destructive-foreground: 229 57% 14%;
+
+		--border: 229 42% 28%;
+		--input: 229 42% 28%;
+		--ring: 40 82% 53%;
+
+		--anor: 351 78% 66%;
+
+		/* the page is already indigo here, so the cloth ground lifts a step */
+		--thread-ground: #2a3c94;
+		--thread-silk: #f1ede2;
+		--thread-anor: #c92f4b;
+		--thread-emerald: #2a9471;
+	}
+}
+
+@layer base {
+	* {
+		@apply border-border;
+	}
+	body {
+		@apply bg-background font-body text-base text-foreground;
+	}
+}
+
+.ikat-band {
+	background-color: var(--thread-ground);
+	height: clamp(7rem, min(15vw, 24vh), 12.5rem);
+}
+
+/* The one page-load moment: the name settles, then the cloth is drawn across. */
+@keyframes ikat-draw {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+@keyframes hero-settle {
+	from {
+		opacity: 0;
+		transform: translateY(0.4em);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.hero-name {
+		animation: hero-settle 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+
+	.hero-band {
+		animation: ikat-draw 1.3s cubic-bezier(0.65, 0, 0.2, 1) 0.25s both;
+	}
+}
+
+/* Dastgoh, the loom: the full-page-load moment (components/shared/loom-loader.tsx).
+   0–0.65 s the silk warp drops in thread by thread; 0.3–1.15 s the dyed bundles slide
+   into register and the diamond resolves; 0.8 s the name settles; 1.12–1.6 s the cloth
+   is lifted off with a feathered edge. Every step is CSS, so it runs before hydration,
+   and it ends hidden whether or not the script ever runs. */
+.loom {
+	/* one warp thread: the cloth always covers the width, and keeps ~90 threads on a phone */
+	--t: max(100vw / 160, 4.2px);
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	overflow: hidden;
+	background-color: var(--thread-ground);
+	contain: strict;
+	animation:
+		loom-lift 0.48s linear 1.12s both,
+		loom-gone 1ms linear 1.6s forwards;
+}
+
+.loom-cloth {
+	position: absolute;
+	left: calc(50% - var(--t) * 80);
+	top: calc(50% - var(--t) * 24 - 1.25rem);
+	width: calc(var(--t) * 160);
+	height: calc(var(--t) * 48);
+	overflow: visible;
+	animation: loom-rise 0.48s cubic-bezier(0.5, 0, 0.75, 0) 1.12s both;
+}
+
+.loom-warp rect {
+	fill: var(--thread-silk);
+	opacity: 0.22;
+	transform-box: fill-box;
+	transform-origin: 50% 0;
+	animation: loom-warp 0.42s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+
+.loom-dye {
+	fill: none;
+	stroke-width: 0.92;
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: loom-dye 0.56s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.loom-mark {
+	position: absolute;
+	inset-inline: 0;
+	top: calc(50% + var(--t) * 24 + 0.25rem);
+	text-align: center;
+	font-family: var(--font-display), sans-serif;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	color: var(--thread-silk);
+	animation: loom-mark 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.8s both;
+}
+
+@keyframes loom-warp {
+	from {
+		transform: scaleY(0);
+	}
+}
+
+@keyframes loom-dye {
+	from {
+		opacity: 0;
+		transform: translateY(var(--loom-from, 0)) scaleY(0.12);
+	}
+	40% {
+		opacity: 1;
+	}
+}
+
+@keyframes loom-mark {
+	from {
+		opacity: 0;
+		transform: translateY(0.5rem);
+	}
+	to {
+		opacity: 0.85;
+	}
+}
+
+@keyframes loom-rise {
+	to {
+		transform: translateY(-6vh);
+	}
+}
+
+/* both ends hidden: nothing to interpolate, it simply switches off once its delay is up */
+@keyframes loom-gone {
+	from,
+	to {
+		visibility: hidden;
+		pointer-events: none;
+	}
+}
+
+/* The hero's own intro waits for the cloth to lift, instead of playing beneath it. */
+@media (prefers-reduced-motion: no-preference) {
+	body:has(.loom) .hero-name {
+		animation-delay: 1.25s;
+	}
+
+	body:has(.loom) .hero-band {
+		animation-delay: 1.5s;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.loom {
+		display: none;
+	}
+}
+
+/* Route changes: one dyed ikat thread instead of a flat bar (next-nprogress-bar). */
+#nprogress .bar {
+	height: 3px !important;
+	background: linear-gradient(
+			90deg,
+			var(--thread-saffron) 0 14%,
+			var(--thread-anor) 17% 38%,
+			var(--thread-ground) 41% 52%,
+			var(--thread-emerald) 55% 70%,
+			var(--thread-anor) 73% 86%,
+			var(--thread-saffron) 89%
+		)
+		0 0 / 72px 100% repeat-x !important;
+}
+
+#nprogress .peg {
+	display: none !important;
+}
+
+/* Printing (the résumé): light colours whatever the theme, and the cloth keeps its dye. */
+@media print {
+	:root,
+	.dark {
+		--background: 0 0% 100%;
+		--foreground: 230 52% 16%;
+		--secondary: 0 0% 100%;
+		--muted-foreground: 230 16% 36%;
+		--border: 43 12% 78%;
+		--anor: 349 70% 41%;
+		--thread-ground: #1b2a6b;
+	}
+
+	.loom {
+		display: none;
+	}
+
+	.ikat-band {
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+
+	/* A CV reads at about 9.5pt; every rem on the résumé scales with this. */
+	html {
+		font-size: 12.5px;
+	}
+
+	@page {
+		margin: 12mm 14mm;
+	}
+}
