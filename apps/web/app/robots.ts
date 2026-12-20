@@ -1,13 +1,13 @@
+import { SITE_URL } from '@/i18n/config';
 import { MetadataRoute } from 'next';
-
-const baseUrl = 'https://nosirbek-portfolio.vercel.app';
 
 export default function robots(): MetadataRoute.Robots {
 	return {
 		rules: {
 			userAgent: '*',
 			allow: '/',
+			disallow: ['/admin', '/ru/admin', '/en/admin', '/api/admin'],
 		},
-		sitemap: `${baseUrl}/sitemap.xml`,
+		sitemap: `${SITE_URL}/sitemap.xml`,
 	};
 }

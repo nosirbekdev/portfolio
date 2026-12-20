@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/i18n/locale-provider'
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
@@ -8,6 +9,7 @@ import { Button } from '../ui/button'
 function ModeToggle() {
 	const [mount, setMount] = useState(false)
 	const { setTheme, resolvedTheme } = useTheme()
+	const { t } = useI18n()
 
 	useEffect(() => setMount(true), [])
 
@@ -16,7 +18,7 @@ function ModeToggle() {
 			size={'icon'}
 			variant={'ghost'}
 			onClick={() => setTheme('light')}
-			aria-label='Switch to light mode'
+			aria-label={t.nav.toLight}
 		>
 			<Sun />
 		</Button>
@@ -25,7 +27,7 @@ function ModeToggle() {
 			size={'icon'}
 			onClick={() => setTheme('dark')}
 			variant={'ghost'}
-			aria-label='Switch to dark mode'
+			aria-label={t.nav.toDark}
 		>
 			<Moon />
 		</Button>

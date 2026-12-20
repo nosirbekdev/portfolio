@@ -1,4 +1,8 @@
-const Logo = (props: any) => (
+import { cn } from '@/lib/utils';
+import type { SVGProps } from 'react';
+
+/** The site mark. Decorative: wherever it is a link, the link carries the name. */
+const Logo = ({ className, ...props }: SVGProps<SVGSVGElement>) => (
 	<svg
 		xmlns='http://www.w3.org/2000/svg'
 		width='40'
@@ -9,7 +13,10 @@ const Logo = (props: any) => (
 		strokeWidth='2'
 		strokeLinecap='round'
 		strokeLinejoin='round'
-		className={`lucide lucide-code2 ${props.className}`}
+		aria-hidden='true'
+		focusable='false'
+		{...props}
+		className={cn('lucide lucide-code2', className)}
 	>
 		<path d='m18 16 4-4-4-4'></path>
 		<path d='m6 8-4 4 4 4'></path>

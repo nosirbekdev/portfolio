@@ -1,17 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-	images: {
-		remotePatterns: [
-			{
-				protocol: 'https',
-				hostname: '*.graphassets.com',
-			},
-			{
-				protocol: 'https',
-				hostname: 'images.unsplash.com',
-			},
-		],
-	},
+	// No remotePatterns: uploads are served from this site (/api/media/<id>) and optimized
+	// as local images; any other address typed in the admin panel is rendered with
+	// `unoptimized` (see isLocalImage in lib/utils.ts), so the optimizer cannot be used as
+	// an open proxy for arbitrary hosts.
 
 	async headers() {
 		return [

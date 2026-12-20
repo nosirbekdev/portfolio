@@ -1,0 +1,19 @@
+# Build context is the repository root; only the api image is built from it.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+.git
+.github
+.agents
+.claude
+.vercel
+apps/web
+**/*.log
+**/coverage
+README.md
+docker-compose.yml
+render.yaml

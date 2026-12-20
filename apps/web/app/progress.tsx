@@ -6,7 +6,13 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
 	return (
 		<>
 			{children}
-			<ProgressBar height='1px' color='#EEEDEB' options={{ showSpinner: false }} shallowRouting />
+			{/* Drawn as one dyed ikat thread in globals.css (#nprogress .bar). */}
+			<ProgressBar
+				height='3px'
+				color='var(--thread-anor)'
+				options={{ showSpinner: false }}
+				shallowRouting
+			/>
 		</>
 	);
 };

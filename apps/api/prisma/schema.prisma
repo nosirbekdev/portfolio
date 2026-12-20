@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Locale {
+  uz
+  ru
+  en
+}
+
+enum Role {
+  ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  // Telegram was not configured when the message was stored; it is never sent.
+  SKIPPED
+}
+
+enum LinkKind {
+  GITHUB
+  TELEGRAM
+  LINKEDIN
+  TWITTER
+  EMAIL
+  WEBSITE
+  INSTAGRAM
+  YOUTUBE
+  OTHER
+}
+
+// Single row, addressed by slug = "main". The unique slug is what keeps it single.
+model Profile {
+  id              String               @id @default(cuid())
+  slug            String               @unique @default("main")
+  avatarUrl       String?
+  email           String?              @db.VarChar(254)
+  phone           String?              @db.VarChar(32)
+  careerStartYear Int
+  openToWork      Boolean              @default(false)
+  skills          String[]
+  translations    ProfileTranslation[]
+  links           ProfileLink[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model ProfileTranslation {
+  id        String  @id @default(cuid())
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId String
+  locale    Locale
+  fullName  String  @db.VarChar(120)
+  headline  String  @db.VarChar(160)
+  bio       String  @db.VarChar(600)
+  location  String  @db.VarChar(120)
+  resumeUrl String?
+  // Spoken languages with their level, written in this translation's language.
+  languages String[]
+
+  @@unique([profileId, locale])
+}
+
+model ProfileLink {
+  id        String   @id @default(cuid())
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId String
+  kind      LinkKind
+  url       String
+  sortOrder Int      @default(0)
+
+  @@index([profileId, sortOrder])
+}
+
+model Category {
+  id           String                @id @default(cuid())
+  slug         String                @unique
+  sortOrder    Int                   @default(0)
+  translations CategoryTranslation[]
+  projects     Project[]
+}
+
+model CategoryTranslation {
+  id         String   @id @default(cuid())
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId String
+  locale     Locale
+  label      String   @db.VarChar(80)
+
+  @@unique([categoryId, locale])
+}
+
+// Technology names are the same in every language, so tags carry no translations.
+model Tag {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String       @db.VarChar(60)
+  projects    Project[]
+  experiences Experience[]
+}
+
+model Project {
+  id           String               @id @default(cuid())
+  slug         String               @unique
+  imageUrl     String?
+  url          String?
+  githubUrl    String?
+  status       PublishStatus        @default(DRAFT)
+  sortOrder    Int                  @default(0)
+  publishedAt  DateTime?
+  category     Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  tags         Tag[]
+  translations ProjectTranslation[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([status, sortOrder, id])
+  @@index([categoryId])
+}
+
+model ProjectTranslation {
+  id            String  @id @default(cuid())
+  project       Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId     String
+  locale        Locale
+  title         String  @db.VarChar(160)
+  summary       String  @db.VarChar(1000)
+  descriptionMd String?
+
+  @@unique([projectId, locale])
+}
+
+model Experience {
+  id             String                  @id @default(cuid())
+  imageUrl       String?
+  certificateUrl String?
+  url            String?
+  // Undated entries exist (a general "about me" block), so the start is optional.
+  startedAt      DateTime?               @db.Date
+  endedAt        DateTime?               @db.Date
+  // Finished, with or without a known end date.
+  isCompleted    Boolean                 @default(false)
+  status         PublishStatus           @default(DRAFT)
+  sortOrder      Int                     @default(0)
+  tags           Tag[]
+  translations   ExperienceTranslation[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([status, sortOrder, id])
+}
+
+model ExperienceTranslation {
+  id           String     @id @default(cuid())
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  experienceId String
+  locale       Locale
+  title        String     @db.VarChar(160)
+  summary      String     @db.VarChar(1000)
+
+  @@unique([experienceId, locale])
+}
+
+model ContactMessage {
+  // id is supplied by the client so a retried submit cannot create a second row.
+  id               String         @id @db.Uuid
+  name             String         @db.VarChar(100)
+  email            String         @db.VarChar(254)
+  message          String         @db.VarChar(4000)
+  phone            String?        @db.VarChar(32)
+  telegramUser     String?        @db.VarChar(64)
+  telegramStatus   DeliveryStatus @default(PENDING)
+  telegramAttempts Int            @default(0)
+  readAt           DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@index([telegramStatus, createdAt])
+  @@index([createdAt])
+}
+
+model User {
+  id               String           @id @default(cuid())
+  email            String           @unique @db.VarChar(254)
+  passwordHash     String
+  role             Role             @default(ADMIN)
+  failedLoginCount Int              @default(0)
+  lockedUntil      DateTime?
+  sessions         RefreshSession[]
+  createdAt        DateTime         @default(now())
+}
+
+model RefreshSession {
+  id        String    @id @default(cuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?   @db.VarChar(255)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  // Pruning on login looks sessions up by expiry and by revocation time.
+  @@index([expiresAt])
+  @@index([revokedAt])
+}
+
+// Images chosen in the admin panel. Kept in the database so no file storage is needed.
+model Upload {
+  id        String   @id @default(cuid())
+  mime      String   @db.VarChar(40)
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
